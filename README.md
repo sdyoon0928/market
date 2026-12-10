@@ -1,25 +1,53 @@
-# 길따라장따라 (Market)
+# 장따라 AI (길따라 장따라)
 
-광주·전남 전통시장과 주변 관광지를 묶어 개인화 여행 일정을 만드는 모바일 앱 MVP입니다.
+광주·전남 전통시장 안까지 안내하는 **AI 맞춤 여행 플래너** 모바일 앱 MVP입니다.
+여행자는 챗봇과 대화해 오후·저녁 시장 코스를 받고, 점포 QR로 방문을 인증해 코인·쿠폰을 받습니다.
+상인은 '오늘 영업 상태'와 가게 소식을 올리고, 인증 리뷰로 개선 요청을 받습니다.
+
+> 2026년 7월 4인 팀 프로젝트 **길따라 장따라**를 2026년 11월부터 1인으로 다시 기획·개발하는 저장소입니다.
+
+## 핵심 차별점
+
+- **시장 안 점포 단위 코스**: 도시 단위 AI 플래너가 못 들어가는 시장 내부 점포까지 추천
+- **QR 인증 피드백 루프**: 방문 인증 → 코인·쿠폰 → 인증 리뷰 → 상인 개선
+- **헛걸음 방지**: 상인이 누르는 '오늘 영업 상태' + 장날 정보
+- **역할별 화면**: 여행자(모바일) · 상인(큰 글씨 모바일) · 관리자(PC 웹)
 
 ## 기술 구성
 
 - 모바일: Expo, React Native, TypeScript, Expo Router
 - API: FastAPI, SQLAlchemy, Pydantic
-- 데이터베이스: PostgreSQL
-- 로컬/배포: Docker Compose
-- 배포 대상: NAVER Cloud Platform Server
+- 데이터베이스: PostgreSQL 16 (+ pgvector, 추천 검색용)
+- 로컬/배포: Docker Compose → NAVER Cloud Platform Server
 
 ## 폴더 구조
 
 ```text
 apps/
-  mobile/          Expo 모바일 앱
-  api/             FastAPI 백엔드
-docs/solo_mvp/     PRD, 스키마, ERD, 화면·추천 흐름
-infra/             배포 환경 예시
-scripts/           데이터 적재 스크립트 위치
+  mobile/            Expo 모바일 앱
+  api/               FastAPI 백엔드
+docs/solo_mvp/       기획·설계 문서 (아래 '문서 목록')
+infra/               배포 환경 예시
+scripts/             데이터 적재 스크립트 위치
+작업로그_장따라AI.md   버전별 작업 기록 · 최신 파일 목록 · 다음 할 일 (작업 전에 먼저 읽기)
 ```
+
+## 문서 목록 (`docs/solo_mvp/`)
+
+| 문서 | 내용 | 시기 |
+|---|---|---|
+| `ERD_v2.2.md` | 최신 ERD 설명 — 테이블 28개, DB 규칙, 권한 구조 | 2026-12 |
+| `시장조사_2026-11.md` | 시장·정책·경쟁 서비스 조사, 점포 정보 수집의 어려움 | 2026-11 |
+| `타깃_페르소나_2026-11.md` | 타깃 정의, 페르소나 2명(여행자·상인), 가설 H1~H5 | 2026-11 |
+| `시간대별수요조사_2026-11.md` | 시간대별 고객층, 저녁 영업 베네핏, 광주 시장 방문객 | 2026-11 |
+| `상권분석_업종비교_2026-11.md` | 소상공인365 상권분석 — 4개 시장 업종별 비교 | 2026-11 |
+| `PRD.md`, `schema.sql`, `erd.mmd`, `screen_flow.mmd` 등 | 10월 첫 MVP 기준 문서 (참고용) | 2026-10 |
+
+### 저장소에 없는 파일 (따로 보관)
+
+- PRD 엑셀·문서 v3.2, 사업계획서 v2.8, `schema_v2.2.sql` — 이전 노트북에만 있던 파일이라 다시 확보 후 추가 예정
+- 화면설계: Figma `길따라장따라_화면설계` (v2.8, 디자인시스템 'A. 쪽빛 밤시장')
+- 정보공개청구 회신 자료 — 개인정보가 있을 수 있어 저장소에 올리지 않음
 
 ## 빠른 시작
 
@@ -31,16 +59,23 @@ scripts/           데이터 적재 스크립트 위치
 API 문서: `http://localhost:8000/docs`  
 상태 확인: `http://localhost:8000/api/v1/health`
 
-## Cursor 사용
-
-Cursor에서 이 저장소 루트를 열고 `.cursor/rules/project.mdc`의 규칙을 기준으로 작업합니다.
-
 ## 현재 구현 범위
 
 - 모바일 홈/여행 조건 입력 화면 뼈대
 - FastAPI 상태 확인 및 시장 목록 API
-- PostgreSQL 초기 스키마 자동 적용
+- PostgreSQL 초기 스키마 자동 적용 (10월 `schema.sql`)
 - Docker 기반 로컬 개발 환경
 
-상세 범위와 출시 기준은 `docs/solo_mvp/PRD.md`를 참고하세요.
+## 다음 할 일
 
+- [ ] `schema_v2.2.sql` 다시 확보 → `docker-compose.yml`의 초기 스키마를 v2.2로 교체 (pgvector 이미지 필요)
+- [ ] `apps/api/app/models.py`를 ERD v2.2 기준으로 확장 (지금은 Market 모델 1개)
+- [ ] `apps/mobile` 임시 색을 디자인시스템 토큰(theme.ts)으로 교체
+- [ ] 챗봇 코스 추천(RAG + pgvector), QR 인증, 카카오 로그인 구현
+
+## Cursor 사용
+
+Cursor에서 이 저장소 루트를 열고 `.cursor/rules/project.mdc`의 규칙을 기준으로 작업합니다.
+
+---
+AICA 인공지능융합사업단 | 인공지능사관학교 AI서비스 기획반
