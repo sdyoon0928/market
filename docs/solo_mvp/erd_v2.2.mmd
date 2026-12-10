@@ -1,0 +1,254 @@
+%% 장따라 AI ERD v2.2 (PRD 1인 v3.2 기준) — schema_v2.2.sql 과 같은 구조
+%% 관계 이름 뒤 (Should)/(Could) = PRD 우선순위, 표시 없으면 Must
+erDiagram
+  %% ---------- 계정 ----------
+  app_user ||--o{ conversation : "대화"
+  app_user ||--o{ trip_plan : "코스 저장"
+  app_user ||--o{ place : "상인이 운영"
+  app_user ||--o{ visit : "QR 인증"
+  app_user ||--o{ coin_ledger : "코인"
+  app_user ||--o{ market_stamp : "시장 스탬프"
+  app_user ||--o{ user_badge : "완주 배지 (Should)"
+  app_user ||--o{ user_coupon : "쿠폰 보유"
+  app_user ||--o{ review : "리뷰"
+  app_user ||--o{ closed_report : "닫혀 있어요 (Should)"
+  app_user ||--o{ favorite : "찜 (Should)"
+  app_user ||--o{ access_grant : "받은 권한 (Should)"
+  app_user ||--o{ access_audit_log : "권한 변경 기록 (Should)"
+
+  %% ---------- 시장·점포 ----------
+  market ||--o{ market_calendar : "장날"
+  market ||--o{ place : "점포·좌판"
+  market ||--o{ market_stamp : "스탬프 그림"
+  market ||--o{ notice : "상인회 공지 (Should)"
+  market ||--o{ access_grant : "볼 수 있는 시장 (Should)"
+  market ||--o{ event_market : "근처 축제 (Could)"
+  market ||--o{ storage_point : "보관함 (Could)"
+  place ||--o{ store_daily_status : "오늘 영업 상태"
+  place ||--o{ closed_report : "확인 요청"
+  place ||--o{ store_notice : "가게 소식"
+  place ||--o{ qr_code : "점포 QR"
+  place ||--o{ coupon : "점포 쿠폰"
+  place ||--o{ review : "리뷰"
+  place ||--o{ improvement_request : "개선 요청"
+  place ||--o{ settlement : "정산 받을 점포 (Could)"
+
+  %% ---------- 대화·코스 ----------
+  conversation ||--o{ chat_message : "멀티턴"
+  conversation ||--o{ trip_plan : "생성"
+  trip_plan ||--o{ trip_plan_item : "방문 순서"
+  place ||--o{ trip_plan_item : "방문 점포"
+
+  %% ---------- QR·혜택 ----------
+  qr_code ||--o{ visit : "스캔"
+  visit ||--o{ review : "인증 리뷰"
+  visit ||--o{ coin_ledger : "+100"
+  visit ||--o{ user_coupon : "시간대 쿠폰"
+  market_stamp ||--o{ coin_ledger : "+200"
+  coupon ||--o{ user_coupon : "발급"
+  user_coupon ||--o{ coin_ledger : "교환 차감"
+  user_coupon ||--o| settlement : "지자체 쿠폰 정산 (Could)"
+  review ||--o{ improvement_request : "개선 요청"
+
+  %% ---------- 축제 (Could) ----------
+  local_event ||--o{ event_market : "쿠폰 쓸 시장"
+  local_event ||--o{ qr_code : "축제장 QR 지자체 발급"
+  local_event ||--o{ coupon : "축제 쿠폰"
+  local_event ||--o{ trip_plan : "축제 연계 코스"
+  local_event ||--o{ settlement : "정산"
+
+  app_user {
+    uuid user_id PK
+    user_role role "TRAVELER MERCHANT MANAGER GOV ADMIN SUPER_ADMIN"
+    uuid invited_by FK "초대한 관리자 (Should)"
+    string auth_provider "kakao email"
+    jsonb preferences "여행 스타일"
+  }
+  market {
+    uuid market_id PK
+    string name
+    string open_cycle "장날 규칙"
+    boolean is_pilot "시범 4개 시장"
+    string symbol_name "상징 시안"
+    string stamp_image_url
+  }
+  market_calendar {
+    uuid calendar_id PK
+    uuid market_id FK
+    date calendar_date
+    boolean is_open
+  }
+  place {
+    uuid place_id PK
+    uuid market_id FK
+    uuid owner_user_id FK "상인"
+    place_type place_type "MARKET_STALL 등"
+    unit_type unit_type "STORE STALL"
+    jsonb opening_hours
+    text_array payment_methods
+    boolean parcel_ok "Could 택배 가능"
+    vector embedding "pgvector"
+  }
+  store_daily_status {
+    uuid status_id PK
+    uuid place_id FK
+    date status_date
+    daily_status status "NORMAL EARLY_CLOSE LATE_OPEN DAY_OFF NEEDS_CHECK"
+    status_setter set_by
+  }
+  closed_report {
+    uuid report_id PK
+    uuid place_id FK
+    uuid user_id FK
+    date report_date "1인 1점포 하루 1회"
+  }
+  conversation {
+    uuid conversation_id PK
+    uuid user_id FK
+  }
+  chat_message {
+    uuid message_id PK
+    uuid conversation_id FK
+    string sender "USER AI"
+    jsonb extracted_slots
+  }
+  trip_plan {
+    uuid plan_id PK
+    uuid user_id FK
+    uuid conversation_id FK
+    uuid event_id FK "Could"
+    course_slot slot "AFTERNOON EVENING"
+    string arrival_hub "도착 거점"
+  }
+  trip_plan_item {
+    uuid item_id PK
+    uuid plan_id FK
+    uuid place_id FK
+    int visit_order
+  }
+  favorite {
+    uuid favorite_id PK
+    uuid user_id FK
+    string target_type
+  }
+  qr_code {
+    uuid qr_id PK
+    qr_type qr_type "STORE MARKET FESTIVAL"
+    uuid place_id FK
+    uuid event_id FK "Could"
+    string issued_by "ADMIN LOCAL_GOV"
+  }
+  visit {
+    uuid visit_id PK
+    uuid user_id FK
+    uuid qr_id FK
+    uuid place_id FK
+    uuid market_id FK
+    date visit_date "같은 점포 하루 1회"
+    verify_method verification_method "QR URL"
+  }
+  coin_ledger {
+    uuid ledger_id PK
+    uuid user_id FK
+    int delta "+100 +200 -300"
+    coin_reason reason
+  }
+  market_stamp {
+    uuid stamp_id PK
+    uuid user_id FK
+    uuid market_id FK
+    date stamp_date
+  }
+  user_badge {
+    uuid badge_id PK
+    uuid user_id FK
+    string badge_code "PILOT_4_MARKETS"
+  }
+  coupon {
+    uuid coupon_id PK
+    coupon_kind kind
+    coupon_funder funded_by "MERCHANT LOCAL_GOV"
+    uuid place_id FK
+    uuid event_id FK "Could"
+    int coin_price
+    int face_value_won "Could 정산 금액"
+  }
+  user_coupon {
+    uuid user_coupon_id PK
+    uuid user_id FK
+    uuid coupon_id FK
+    issue_reason issue_reason
+    string use_code "6자리"
+    timestamptz redeemed_at
+    uuid redeemed_place_id FK
+  }
+  settlement {
+    uuid settlement_id PK
+    uuid user_coupon_id FK
+    uuid place_id FK
+    uuid event_id FK
+    int amount_won
+    date settle_month
+    settle_status status
+  }
+  review {
+    uuid review_id PK
+    uuid user_id FK
+    uuid visit_id FK
+    uuid place_id FK
+    int rating
+    boolean qr_verified
+  }
+  improvement_request {
+    uuid request_id PK
+    uuid review_id FK
+    uuid place_id FK
+    improve_status status
+    string merchant_comment
+  }
+  notice {
+    uuid notice_id PK
+    uuid market_id FK
+    uuid author_id FK
+  }
+  access_grant {
+    uuid grant_id PK
+    uuid user_id FK "GOV MANAGER"
+    uuid market_id FK
+    grant_menu_array menus "DASHBOARD CSV_EXPORT STALL_CHECK MERCHANT_NOTICE"
+    uuid granted_by FK "ADMIN SUPER_ADMIN"
+    timestamptz expires_at
+    timestamptz revoked_at
+  }
+  access_audit_log {
+    bigint log_id PK
+    uuid actor_id FK
+    audit_action action "GRANT REVOKE ROLE_CHANGE ACCOUNT_INVITE CSV_EXPORT"
+    uuid target_user_id FK
+    jsonb detail
+  }
+  store_notice {
+    uuid store_notice_id PK
+    uuid place_id FK
+    uuid author_id FK
+    string content "100자"
+    timestamptz ends_at
+  }
+  local_event {
+    uuid event_id PK
+    string name
+    date start_date
+    date end_date
+    boolean is_partner "Could"
+  }
+  event_market {
+    uuid event_id PK
+    uuid market_id PK
+  }
+  storage_point {
+    uuid storage_id PK
+    storage_type storage_type "LOCKER CENTER PARCEL_DESK"
+    uuid market_id FK
+    jsonb opening_hours
+    date verified_at "확인일"
+  }

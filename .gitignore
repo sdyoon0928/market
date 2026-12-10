@@ -40,3 +40,7 @@ postgres_data/
 ERD.md
 schema (1).sql
 
+# 기획 원본 문서(PRD 엑셀·PRD 문서형·사업계획서 등 워드·엑셀)는 GitHub에 올리지 않음 — 이 노트북에만 보관
+*.docx
+*.xlsx
+~$*
