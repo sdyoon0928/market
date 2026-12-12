@@ -77,13 +77,25 @@
 - [x] ~~5단계-2b 여행자 10장~~ (2026-11-24: SC-01·04·07·10·11·12·23·16·27·19) → 본인 검토 후 수정사항 반영
 - [x] ~~5단계-2c 상인·관리자 화면~~ (2026-12-08: 상인 6장 · 관리자 4장 · 쿠폰 보여 주기) → 본인 검토 후 수정사항 반영
 - [x] ~~SC 화면 목록 보드 다시 만들기~~ (2026-12-08: 카드 31장, 미리보기 12-08 복사본) — 화면을 크게 고치면 다시 요청
-- [ ] `apps/mobile`의 임시 색(#376859 초록 등)을 디자인시스템 토큰(theme.ts)으로 교체
+- [x] ~~`apps/mobile`의 임시 색(#376859 초록 등)을 디자인시스템 토큰(theme.ts)으로 교체~~ (2026-12-13, Expo SDK 58 · 공통 부품 13개 함께)
 - [ ] **6단계**: FR ↔ SC ↔ W/P ↔ 테이블 추적표
 - [ ] `apps/api/app/models.py`를 schema_v2.2 기준으로 확장 (지금은 Market 모델 1개)
 
 ---
 
 ## 3. 작업 기록 (최신이 위)
+
+### 2026-12-13 (일) — Expo SDK 58 · 디자인 토큰 · 공통 부품 · Figma 작업 로그
+- **Claude 작업**
+  - `apps/mobile` Expo SDK 52 → **58.1** (React 19.3 · React Native 0.88, expo-doctor 20/20 통과, 타입 검사 통과). 추가: `expo-font`, Noto Sans KR(쓰는 굵기 3종만), `react-native-svg`, 웹 실행용 `react-native-web`
+  - `src/theme/` — Figma 02_디자인시스템 변수(색 30 · 간격 7 · 모서리 4)와 글자 스타일 9개를 `tokens.ts` · `typography.ts`로, 글꼴 로드 `fonts.ts`
+  - `src/components/` — 공통 부품 13개: AppText · Icon · Button(4스타일×M/L) · StatusChip · Badge · AppHeader · TabBar(여행자 5탭) · MerchantTabBar(상인 4탭) · MerchantTile · StoreCard · StampChip · ChatBubble · CourseEditBar. 아이콘은 Figma SVG를 그대로 쓰고 색만 바꿈(`iconXml.ts`)
+  - `app/components.tsx` '부품 모음' 화면(개발용) — 웹으로 열어 Figma 컴포넌트와 같은 모양인지 확인, 콘솔 오류 0
+  - `app/index` · `planner`의 임시 초록(#376859)을 디자인 토큰으로 교체
+  - Figma `00_표지·변경이력` 표지 아래에 **작업 로그** 영역 추가 (마을이 LOG 양식을 장따라용으로 바꿈: 날짜 줄에 Figma·PRD 버전, 마지막 칸 'FE 확인' → '코드 반영 (market 저장소)') + 오늘 기록 1장
+- **확인할 것:** Figma 상인 탭바는 켜진 탭에서도 아이콘이 회색(배경·글자로만 구분) — 코드도 같게 만듦, 의도인지 확인 / 표지 '페이지 안내' 문구가 v2.0~v2.4 기준
+- **처음 실행할 때:** `cd apps/mobile` → `npm install` → `npx expo start` (휴대폰 Expo Go는 SDK 58용 최신 버전 필요)
+- **남은 질문:** 다음은 역할별 화면 틀 → 시연 흐름 화면(SC-05 → 06 → 22 → 08 → 28)
 
 ### 2026-12-10 (목) — 새 노트북으로 이전 · market 저장소 복구 · schema v2.2 재구성
 - **상황:** 학원 노트북 반납. GitHub `sdyoon0928/market`에는 10월 첫 커밋만 있었고 11~12월 파일은 올라가 있지 않았음
