@@ -173,3 +173,31 @@ class VisitResult(BaseModel):
     balance: int  # 모은 코인 합계
     stamp: StampProgress | None
     badge_earned: bool  # 4개 시장 완주 배지를 이번에 받았는지 (FR-093)
+
+
+# =====================================================================
+# 인증 리뷰 (SC-19)
+# =====================================================================
+
+
+class MyVisit(BaseModel):
+    """이 점포를 24시간 안에 인증한 기록"""
+
+    place_name: str
+    market_name: str | None
+    visited_at: datetime
+    reviewed: bool  # 이 방문으로 이미 리뷰를 썼는지
+
+
+class ImprovementIn(BaseModel):
+    """상인에게만 보이는 개선 요청"""
+
+    category: Literal["결제 수단", "가격 표시", "위생·청결", "안내·친절", "기타"]
+    content: str = Field(default="", max_length=200)
+
+
+class ReviewIn(BaseModel):
+    place_id: uuid.UUID
+    rating: int = Field(ge=1, le=5)
+    content: str = Field(default="", max_length=100)
+    improvement: ImprovementIn | None = None

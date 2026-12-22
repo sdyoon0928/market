@@ -69,8 +69,8 @@ API 문서: `http://localhost:8000/docs`
 
 ## 현재 구현 범위
 
-- 모바일: 여행자 5탭·상인 4탭 틀, 챗봇(SC-05)·코스 결과(SC-06) — 실제 점포로 만든 코스를 서버에서 받아 보여 줌, 점포 미니 홈(SC-22, 카카오맵 연결), QR 인증(SC-08), 나머지 화면은 자리만 있음
-- FastAPI 상태 확인 · 시장 목록 · 코스 추천(`POST /api/v1/courses/recommend`) · 점포 상세(`GET /api/v1/places/{id}`) · 방문 인증(`POST /api/v1/visits`) API
+- 모바일: 여행자 5탭·상인 4탭 틀, 챗봇(SC-05)·코스 결과(SC-06) — 실제 점포로 만든 코스를 서버에서 받아 보여 줌, 점포 미니 홈(SC-22, 카카오맵 연결), QR 인증(SC-08), 인증 리뷰(SC-19), 나머지 화면은 자리만 있음
+- FastAPI 상태 확인 · 시장 목록 · 코스 추천(`POST /api/v1/courses/recommend`) · 점포 상세(`GET /api/v1/places/{id}`) · 방문 인증(`POST /api/v1/visits`) · 인증 리뷰(`POST /api/v1/reviews`) API
   - 로그인 전까지는 휴대폰마다 임시 여행자 계정(`POST /api/v1/auth/guest`)으로 코인을 모음
   - 코스 추천은 아직 AI가 아니라 규칙(영업시간·휴무일·장날·거리)으로 만들고, 저장은 앱 메모리에만 됨
 - PostgreSQL 16 + pgvector, 초기 스키마 자동 적용 (`schema_v2.3.sql`, 테이블 28개)
@@ -86,7 +86,7 @@ API 문서: `http://localhost:8000/docs`
 - [x] 점포 상세 조회 API와 점포 미니 홈
 - [ ] 챗봇·코스 저장 API(로그인 뒤)
 - [x] `apps/mobile` 임시 색을 디자인시스템 토큰(theme.ts)으로 교체
-- [ ] 챗봇 코스 추천(RAG + pgvector), 인증 리뷰·쿠폰, 카카오 로그인 구현
+- [ ] 챗봇 코스 추천(RAG + pgvector), 코인 지갑·쿠폰, 카카오 로그인 구현
 
 ## Cursor 사용
 

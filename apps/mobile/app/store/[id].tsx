@@ -1,8 +1,8 @@
 // SC-22 점포 미니 홈 — 점포 카드를 누르면 열리는 가게 상세 (FR-041·049·065·080)
 // 화면 메모 규칙: 정보가 없는 칸은 "정보 없음", 상인 입력이 없으면 "평소 영업시간 기준"
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { ActivityIndicator, Image, Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ApiError } from "@/api/client";
 import { getPlace, type PlaceDetail } from "@/api/places";
@@ -41,24 +41,28 @@ function todayText(p: PlaceDetail): string {
 export default function StoreScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, posted } = useLocalSearchParams<{ id: string; posted?: string }>();
   const [load, setLoad] = useState<Load>({ state: "loading" });
   const [message, setMessage] = useState<string | null>(null); // 아래 버튼 위에 뜨는 안내
 
   const fetchPlace = useCallback(async () => {
-    setLoad({ state: "loading" });
+    // 이미 보여 주던 내용이 있으면 그대로 두고 조용히 새로 고침
+    setLoad((now) => (now.state === "ready" ? now : { state: "loading" }));
     try {
       setLoad({ state: "ready", place: await getPlace(id) });
     } catch (e) {
       // 404 없는 점포 · 422 주소가 잘못됨 → 다시 시도해도 같으므로 따로 안내
       const missing = e instanceof ApiError && (e.status === 404 || e.status === 422);
-      setLoad({ state: missing ? "missing" : "failed" });
+      setLoad((now) => (now.state === "ready" && !missing ? now : { state: missing ? "missing" : "failed" }));
     }
   }, [id]);
 
-  useEffect(() => {
-    void fetchPlace();
-  }, [fetchPlace]);
+  // 화면에 들어올 때마다 새로 불러옴 (리뷰를 쓰고 돌아오면 바로 보이게)
+  useFocusEffect(
+    useCallback(() => {
+      void fetchPlace();
+    }, [fetchPlace]),
+  );
 
   const goBack = () => (router.canGoBack() ? router.back() : router.replace("/chat"));
 
@@ -187,9 +191,9 @@ export default function StoreScreen() {
 
       {/* 아래 고정 버튼 */}
       <View style={[styles.footer, { paddingBottom: spacing.xl + insets.bottom }]}>
-        {message && (
+        {(message || posted) && (
           <AppText variant="caption13" color={colors.text.brand} accessibilityLiveRegion="polite">
-            {message}
+            {message ?? "리뷰를 올렸어요. 고마워요!"}
           </AppText>
         )}
         <View style={styles.footerRow}>
@@ -199,11 +203,11 @@ export default function StoreScreen() {
             style={styles.fill}
             onPress={() => openMap(`https://map.kakao.com/link/to/${spot}`)}
           />
-          {/* 리뷰는 QR로 방문을 인증한 뒤에만 쓸 수 있음 (SC-19, 다음 단계에서 연결) */}
+          {/* QR로 인증했는지는 리뷰 화면(SC-19)이 확인하고, 안 했으면 QR 찍기로 안내함 */}
           <Button
             label="인증 리뷰 쓰기"
             style={styles.fill}
-            onPress={() => setMessage("리뷰 쓰기는 준비 중이에요. 지금은 QR 인증 탭에서 방문 인증을 할 수 있어요.")}
+            onPress={() => router.push({ pathname: "/review/[id]", params: { id } })}
           />
         </View>
       </View>

@@ -106,16 +106,26 @@ export default function VisitDoneScreen() {
             </AppText>
           </View>
         )}
+
+        <Button label="다른 QR 찍기" variant="ghost" onPress={goQr} />
       </ScrollView>
 
-      {/* 아래 고정 버튼 — 코인 지갑(SC-27)·리뷰(SC-19)를 만들면 Figma처럼 바꿈 */}
+      {/* 아래 고정 버튼 — 코인 지갑(SC-27)을 만들면 왼쪽을 Figma처럼 [코인 지갑]으로 바꿈 */}
       <View style={[styles.footer, { paddingBottom: spacing.xl + insets.bottom }]}>
-        <Button label="다른 QR 찍기" variant="secondary" style={styles.fill} onPress={goQr} />
         <Button
           label="가게 정보 보기"
+          variant="secondary"
           style={styles.fill}
           onPress={() => router.push({ pathname: "/store/[id]", params: { id: visit.place_id } })}
         />
+        {/* 이미 인증한 점포도 아직 안 썼으면 리뷰를 쓸 수 있음. 상인 본인 가게는 뺌 */}
+        {visit.result !== "OWN_STORE" && (
+          <Button
+            label="인증 리뷰 쓰기"
+            style={styles.fill}
+            onPress={() => router.push({ pathname: "/review/[id]", params: { id: visit.place_id } })}
+          />
+        )}
       </View>
     </Screen>
   );

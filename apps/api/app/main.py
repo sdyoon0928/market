@@ -2,7 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import get_settings
-from app.routers import auth, courses, health, markets, places, visits
+from app.routers import auth, courses, health, markets, places, reviews, visits
 
 settings = get_settings()
 app = FastAPI(title=settings.app_name, version="0.1.0")
@@ -21,6 +21,7 @@ app.include_router(courses.router, prefix="/api/v1")
 app.include_router(places.router, prefix="/api/v1")
 app.include_router(auth.router, prefix="/api/v1")
 app.include_router(visits.router, prefix="/api/v1")
+app.include_router(reviews.router, prefix="/api/v1")
 
 
 @app.get("/", tags=["meta"])
