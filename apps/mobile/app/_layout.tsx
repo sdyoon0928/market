@@ -28,6 +28,7 @@ export default function RootLayout() {
         {/* 탭 위에 덮이는 상세 화면 */}
         <Stack.Screen name="course" options={{ headerShown: false }} />
         <Stack.Screen name="store/[id]" options={{ headerShown: false }} />
+        <Stack.Screen name="visit-done" options={{ headerShown: false }} />
         <Stack.Screen name="conversations" options={{ headerShown: false }} />
         <Stack.Screen name="planner" options={{ headerShown: false }} />
         {/* 개발용: 공통 부품을 한 화면에서 확인 (Figma 02_디자인시스템과 비교용) */}
