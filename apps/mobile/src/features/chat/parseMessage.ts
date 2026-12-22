@@ -32,6 +32,15 @@ function findHub(text: string): string | undefined {
   return undefined;
 }
 
+/** 시장 찾기 — 지금 코스를 만들 수 있는 대표 시장 4곳 */
+function findMarket(text: string): string | undefined {
+  if (/송정역\s*시장|1913/.test(text)) return "1913송정역시장";
+  if (/대인\s*(야|예술)?\s*시장/.test(text)) return "대인시장";
+  if (/양동/.test(text)) return "양동시장";
+  if (/말바우/.test(text)) return "말바우시장";
+  return undefined;
+}
+
 /** 동행 찾기 */
 function findParty(text: string): string | undefined {
   const count = text.match(/(\d+)\s*명/);
@@ -57,6 +66,10 @@ export function parseMessage(text: string, today = new Date()): Partial<TripCond
   if (day) found.day = day;
   if (slot) found.slot = slot;
   if (party) found.party = party;
+  // 시장과 장날은 하나를 새로 말하면 앞에서 말한 다른 하나는 지움
+  const market = findMarket(text);
+  if (market) Object.assign(found, { market, marketDay: false });
+  else if (/장날|(5|오)\s*일장/.test(text)) Object.assign(found, { market: undefined, marketDay: true });
   return found;
 }
 
@@ -84,7 +97,7 @@ export function startNew(c: Partial<TripConditions>): string {
 /** 알아들은 조건 확인 말풍선. kept = 이번에 말하지 않아 앞에서 가져온 조건 이름 */
 export function summarize(c: TripConditions, style: string, kept: string[]): string {
   const { name, hour } = SLOT_INFO[c.slot];
-  const parts = [`도착 ${c.hub}`, `${c.day} ${hour}시`, c.party, style].filter(Boolean);
+  const parts = [`도착 ${c.hub}`, `${c.day} ${hour}시`, c.party, c.market ?? (c.marketDay ? "장날" : undefined), style].filter(Boolean);
   const keptLine =
     kept.length > 0 ? `\n(${kept.join("·")}${kept.at(-1) === "동행" ? "은" : "는"} 앞에서 말한 그대로예요)` : "";
   return `${parts.join(" · ")}${keptLine}\n이 조건으로 ${name} 코스를 만들게요.`;

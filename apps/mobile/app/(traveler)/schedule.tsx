@@ -4,7 +4,7 @@ import { useRouter } from "expo-router";
 import { Pressable, ScrollView, StyleSheet } from "react-native";
 import { AppText, Button, ComingSoon, Screen } from "@/components";
 import { courseTitle, useCourse, type SavedCourse } from "@/features/course/CourseContext";
-import { SAMPLE_MARKET } from "@/features/course/sampleData";
+import { formatDate } from "@/features/course/logic";
 import { UnsavedDialog } from "@/features/course/UnsavedDialog";
 import { colors, radius, spacing } from "@/theme";
 
@@ -41,10 +41,10 @@ export default function ScheduleScreen() {
           >
             <AppText variant="heading18">{courseTitle(item.trip, item.slot)}</AppText>
             <AppText variant="caption13" color={colors.text.secondary}>
-              {[`${item.trip.conditions.hub} 도착`, item.trip.conditions.party].filter(Boolean).join(" · ")}
+              {[formatDate(item.trip.travelDate), `${item.trip.conditions.hub} 도착`, item.trip.conditions.party].filter(Boolean).join(" · ")}
             </AppText>
             <AppText variant="caption13" color={colors.text.secondary}>
-              {SAMPLE_MARKET} · {item.trip.courses[item.slot].map((s) => s.name).join(" → ")}
+              {item.trip.slots[item.slot].market?.name} · {item.trip.courses[item.slot].map((s) => s.name).join(" → ")}
             </AppText>
           </Pressable>
         ))}

@@ -1,4 +1,34 @@
-const API_URL = process.env.EXPO_PUBLIC_API_URL ?? "http://localhost:8000";
+// 서버(FastAPI)와 통신하는 공통 부분
+import Constants from "expo-constants";
+
+/**
+ * 서버 주소 정하기
+ * 1. .env의 EXPO_PUBLIC_API_URL이 있으면 그 주소
+ * 2. 휴대폰(Expo Go)이면 앱을 보내 준 노트북의 주소 (예: 192.168.0.10) — localhost는 휴대폰 자신을 뜻해서 못 씀
+ * 3. 웹이면 localhost
+ */
+const devHost = Constants.expoConfig?.hostUri?.split(":")[0];
+const API_URL = process.env.EXPO_PUBLIC_API_URL ?? `http://${devHost || "localhost"}:8000`;
+
+const TIMEOUT_MS = 15_000; // 이 시간 안에 답이 없으면 실패로 봄
+
+/** 서버 요청. 연결이 안 되거나 오류 응답이면 Error를 던짐 */
+export async function request<T>(path: string, body?: unknown): Promise<T> {
+  const abort = new AbortController();
+  const timer = setTimeout(() => abort.abort(), TIMEOUT_MS);
+  try {
+    const response = await fetch(`${API_URL}/api/v1${path}`, {
+      signal: abort.signal,
+      ...(body === undefined
+        ? null
+        : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
+    });
+    if (!response.ok) throw new Error(`서버 오류 ${response.status}`);
+    return (await response.json()) as T;
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 export type MarketSummary = {
   market_id: string;
@@ -11,9 +41,4 @@ export type MarketSummary = {
   item_categories: string | null;
 };
 
-export async function getMarkets(): Promise<MarketSummary[]> {
-  const response = await fetch(`${API_URL}/api/v1/markets`);
-  if (!response.ok) throw new Error("시장 정보를 불러오지 못했습니다.");
-  return response.json();
-}
-
+export const getMarkets = () => request<MarketSummary[]>("/markets");
