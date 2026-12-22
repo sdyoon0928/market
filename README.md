@@ -36,9 +36,9 @@ scripts/             데이터 적재 스크립트 위치
 
 | 문서 | 내용 | 시기 |
 |---|---|---|
-| `ERD_v2.2.md` | 최신 ERD 설명 — 테이블 28개, DB 규칙, 권한 구조 | 2026-12 |
-| `schema_v2.2.sql` | 최신 DB 스키마 (재구성본, PostgreSQL 16 + pgvector, 규칙 테스트 19개 통과) | 2026-12 |
-| `erd_v2.2.mmd` | ERD 그림 원본 (Mermaid) | 2026-12 |
+| `ERD_v2.3.md` | 최신 ERD 설명 — 테이블 28개, DB 규칙, 권한 구조 | 2026-12 |
+| `schema_v2.3.sql` | 최신 DB 스키마 (PostgreSQL 16 + pgvector, v2.2에 오전 코스 값 추가) | 2026-12 |
+| `erd_v2.3.mmd` | ERD 그림 원본 (Mermaid) | 2026-12 |
 | `시장조사_2026-11.md` | 시장·정책·경쟁 서비스 조사, 점포 정보 수집의 어려움 | 2026-11 |
 | `타깃_페르소나_2026-11.md` | 타깃 정의, 페르소나 2명(여행자·상인), 가설 H1~H5 | 2026-11 |
 | `시간대별수요조사_2026-11.md` | 시간대별 고객층, 저녁 영업 베네핏, 광주 시장 방문객 | 2026-11 |
@@ -47,8 +47,8 @@ scripts/             데이터 적재 스크립트 위치
 
 ### 저장소에 없는 파일 (따로 보관)
 
-- PRD 엑셀 v3.2, PRD 문서형 v3.2, 사업계획서 v2.8 (엑셀·워드) — GitHub에 올리지 않음(`.gitignore`), 로컬 `docs/solo_mvp`에만 보관
-- 화면설계: Figma `길따라장따라_화면설계` (v2.8, 디자인시스템 'A. 쪽빛 밤시장')
+- PRD 엑셀 v3.3, PRD 문서형 v3.3, 사업계획서 v2.8 (엑셀·워드) — GitHub에 올리지 않음(`.gitignore`), 로컬 `docs/solo_mvp`에만 보관
+- 화면설계: Figma `길따라장따라_화면설계` (v3.0, 디자인시스템 'A. 쪽빛 밤시장')
 - 정보공개청구 회신 자료 — 개인정보가 있을 수 있어 저장소에 올리지 않음
 
 ## 빠른 시작
@@ -63,16 +63,16 @@ API 문서: `http://localhost:8000/docs`
 
 ## 현재 구현 범위
 
-- 모바일 홈/여행 조건 입력 화면 뼈대
+- 모바일: 여행자 5탭·상인 4탭 틀, 챗봇(SC-05)·코스 결과(SC-06) — 예시 데이터, 나머지 화면은 자리만 있음
 - FastAPI 상태 확인 및 시장 목록 API
 - PostgreSQL 초기 스키마 자동 적용 (10월 `schema.sql`)
 - Docker 기반 로컬 개발 환경
 
 ## 다음 할 일
 
-- [ ] `docker-compose.yml`의 초기 스키마를 `schema_v2.2.sql`로 교체 (DB 이미지를 `pgvector/pgvector:pg16`으로)
-- [ ] `apps/api/app/models.py`를 ERD v2.2 기준으로 확장 (지금은 Market 모델 1개)
-- [ ] `apps/mobile` 임시 색을 디자인시스템 토큰(theme.ts)으로 교체
+- [ ] `docker-compose.yml`의 초기 스키마를 `schema_v2.3.sql`로 교체 (DB 이미지를 `pgvector/pgvector:pg16`으로)
+- [ ] `apps/api/app/models.py`를 ERD v2.3 기준으로 확장 (지금은 Market 모델 1개)
+- [x] `apps/mobile` 임시 색을 디자인시스템 토큰(theme.ts)으로 교체
 - [ ] 챗봇 코스 추천(RAG + pgvector), QR 인증, 카카오 로그인 구현
 
 ## Cursor 사용
