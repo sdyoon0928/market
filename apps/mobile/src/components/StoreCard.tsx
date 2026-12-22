@@ -17,6 +17,7 @@ type Props = {
   hours?: string;
   /** 아직 확인하지 못한 정보 안내 */
   caution?: string;
+  /** 넘기면 카드를 누를 수 있고 아래에 '가게 자세히 보기'가 보임 */
   onPress?: () => void;
 };
 
@@ -52,6 +53,11 @@ export function StoreCard({ name, status, badges = [], menu, hours, caution, onP
       {caution ? (
         <AppText variant="caption13" color={colors.status.early.fg}>
           {caution}
+        </AppText>
+      ) : null}
+      {onPress ? (
+        <AppText variant="caption13" color={colors.text.brand}>
+          가게 자세히 보기 ›
         </AppText>
       ) : null}
     </Pressable>

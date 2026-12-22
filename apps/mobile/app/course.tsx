@@ -162,6 +162,7 @@ export default function CourseScreen() {
               menu={store.menu}
               hours={store.hours}
               caution={store.caution}
+              onPress={() => router.push({ pathname: "/store/[id]", params: { id: store.id } })}
             />
             {/* 순서 때문에 마감 뒤나 문 열기 전에 도착하면 경고 (P9-11a) */}
             {closedOnArrival && (

@@ -12,6 +12,13 @@ const API_URL = process.env.EXPO_PUBLIC_API_URL ?? `http://${devHost || "localho
 
 const TIMEOUT_MS = 15_000; // 이 시간 안에 답이 없으면 실패로 봄
 
+/** 서버가 답은 했지만 오류인 경우 (예: 404 = 없는 점포) */
+export class ApiError extends Error {
+  constructor(public status: number) {
+    super(`서버 오류 ${status}`);
+  }
+}
+
 /** 서버 요청. 연결이 안 되거나 오류 응답이면 Error를 던짐 */
 export async function request<T>(path: string, body?: unknown): Promise<T> {
   const abort = new AbortController();
@@ -23,7 +30,7 @@ export async function request<T>(path: string, body?: unknown): Promise<T> {
         ? null
         : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
     });
-    if (!response.ok) throw new Error(`서버 오류 ${response.status}`);
+    if (!response.ok) throw new ApiError(response.status);
     return (await response.json()) as T;
   } finally {
     clearTimeout(timer);

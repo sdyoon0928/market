@@ -4,12 +4,8 @@ from datetime import date, time
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import update
-from sqlalchemy.exc import OperationalError
-from sqlalchemy.orm import Session
 
 from app import models as m
-from app.database import engine, get_db
 from app.main import app
 from app.services import course as svc
 
@@ -38,23 +34,6 @@ def test_next_date() -> None:
     assert svc.next_date("금", m.CourseSlot.EVENING, tue, 0) == FRI
     assert svc.next_date("화", m.CourseSlot.EVENING, tue, 15 * 60) == tue  # 저녁은 아직 안 지남
     assert svc.next_date("화", m.CourseSlot.MORNING, tue, 15 * 60) == date(2026, 12, 29)
-
-
-@pytest.fixture
-def db():
-    """가상 시장만 보이게 한 DB. 끝나면 모두 되돌림"""
-    try:
-        conn = engine.connect()
-    except OperationalError:
-        pytest.skip("DB가 꺼져 있어 건너뜀")
-    trans = conn.begin()
-    with Session(conn, join_transaction_mode="create_savepoint") as session:
-        session.execute(update(m.Market).values(is_pilot=False))  # 실제 시장은 잠시 뺌
-        app.dependency_overrides[get_db] = lambda: session
-        yield session
-    app.dependency_overrides.clear()
-    trans.rollback()
-    conn.close()
 
 
 def add_market(db, name, lat, stores, market_day=None) -> m.Market:
