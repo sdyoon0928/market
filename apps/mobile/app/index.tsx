@@ -1,6 +1,7 @@
-// 임시 첫 화면 — 디자인시스템 색·글꼴로 바꿈 (실제 여행자 탭 화면은 다음 단계에서)
+// 임시 첫 화면 — 역할을 골라 들어가는 개발용 입구. 로그인(SC-01) 화면을 만들면 바꿀 자리
 import { useRouter } from "expo-router";
-import { SafeAreaView, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { AppText, Button } from "@/components";
 import { colors, radius, spacing } from "@/theme";
 
@@ -16,16 +17,17 @@ export default function HomeScreen() {
           장날에 맞춰{"\n"}오늘의 길을 만들어요.
         </AppText>
         <AppText color={colors.text.secondary} style={styles.description}>
-          시장과 주변 명소를 이동시간까지 고려해 한 번에 추천해 드립니다.
+          시장 안 점포까지, 오전·오후·저녁 코스를 추천해 드려요.
         </AppText>
-        <Button label="여행 계획 시작하기" fullWidth onPress={() => router.push("/planner")} />
+        <Button label="여행 코스 만들기" fullWidth onPress={() => router.push("/chat")} />
+        <Button label="상인 화면 보기" variant="secondary" fullWidth onPress={() => router.push("/merchant")} />
       </View>
       <View style={styles.card}>
         <AppText variant="heading18">MVP 개발 중</AppText>
         <AppText variant="caption13" color={colors.text.secondary}>
-          디자인시스템 부품을 먼저 만들었어요.
+          지금은 예시 데이터로 움직여요.
         </AppText>
-        <Button label="부품 모음 보기" variant="secondary" onPress={() => router.push("/components")} />
+        <Button label="부품 모음 보기" variant="ghost" onPress={() => router.push("/components")} />
       </View>
     </SafeAreaView>
   );

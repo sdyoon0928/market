@@ -5,8 +5,8 @@ import { colors, fontFamily } from "@/theme";
 import { AppText } from "./AppText";
 
 type Props = {
-  /** 코스 안 위치: 처음이면 ▲ 없음, 끝이면 ▼ 없음 */
-  position: "first" | "middle" | "last";
+  /** 코스 안 위치: 처음이면 ▲ 없음, 끝이면 ▼ 없음, 한 곳뿐이면(only) 둘 다 없음 */
+  position: "first" | "middle" | "last" | "only";
   onRemove?: () => void;
   onReplace?: () => void;
   onUp?: () => void;
@@ -35,8 +35,8 @@ export function CourseEditBar({ position, onRemove, onReplace, onUp, onDown }: P
       <SmallButton label="빼기" onPress={onRemove} />
       <SmallButton label="바꾸기" onPress={onReplace} />
       <View style={styles.spacer} />
-      {position !== "first" && <SmallButton label="▲" onPress={onUp} square a11y="위로 올리기" />}
-      {position !== "last" && <SmallButton label="▼" onPress={onDown} square a11y="아래로 내리기" />}
+      {(position === "middle" || position === "last") && <SmallButton label="▲" onPress={onUp} square a11y="위로 올리기" />}
+      {(position === "first" || position === "middle") && <SmallButton label="▼" onPress={onDown} square a11y="아래로 내리기" />}
     </View>
   );
 }

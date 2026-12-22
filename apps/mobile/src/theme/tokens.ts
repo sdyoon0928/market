@@ -12,6 +12,7 @@ export const colors = {
     canvas: "#F7F3EA", //       한지 바탕 — 화면 바탕
     surface: "#FFFFFF", //      카드·탭바
     subtle: "#FBF9F4", //       카드 안 옅은 칸
+    overlay: "#00000073", //    아래 시트 뒤 어두운 막 (Figma SC-06 바꾸기 후보 값, 변수 아님)
   },
   // 글자
   text: {
