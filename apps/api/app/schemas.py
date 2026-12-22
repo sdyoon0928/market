@@ -5,7 +5,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.models import CourseSlot, DailyStatus
+from app.models import CourseSlot, DailyStatus, VerificationMethod
 
 
 class MarketSummary(BaseModel):
@@ -136,3 +136,40 @@ class PlaceDetail(BaseModel):
     review_average: float | None
     recent_reviews: list[str]  # 최근 한 줄 리뷰 최대 3개
     base_date: date | None
+
+
+# =====================================================================
+# 임시 여행자 · QR 방문 인증 (SC-08)
+# =====================================================================
+
+
+class GuestToken(BaseModel):
+    """앱이 휴대폰에 보관하고 요청마다 보내는 값. 다시 알려 줄 수 없음"""
+
+    token: str
+
+
+class VisitRequest(BaseModel):
+    code: str = Field(min_length=1, max_length=300)  # QR에서 읽은 주소, 또는 주소 끝의 코드
+    method: VerificationMethod = VerificationMethod.QR  # URL = 주소를 직접 입력함
+
+
+class StampProgress(BaseModel):
+    """오늘 이 시장에서 인증한 점포 수와 시장 스탬프"""
+
+    market_name: str
+    visited: int  # 오늘 인증한 점포 수 (최대 need)
+    need: int
+    earned_now: bool  # 이번 인증으로 스탬프를 받았는지
+
+
+class VisitResult(BaseModel):
+    result: Literal["VERIFIED", "ALREADY", "OWN_STORE"]
+    place_id: uuid.UUID
+    place_name: str
+    coins: int  # 이번에 받은 코인 (방문 + 스탬프)
+    visit_coins: int
+    stamp_coins: int
+    balance: int  # 모은 코인 합계
+    stamp: StampProgress | None
+    badge_earned: bool  # 4개 시장 완주 배지를 이번에 받았는지 (FR-093)

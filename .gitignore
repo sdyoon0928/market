@@ -34,6 +34,9 @@ postgres_data/
 /data/*
 !/data/README.md
 
+# 인쇄용 QR (주소에 인증 코드가 들어 있음)
+/apps/api/out/
+
 # Original team-project reference assets (kept locally, not versioned)
 710작업물/
 *.xlsx
