@@ -12,11 +12,11 @@ import {
   View,
 } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ApiError } from "@/api/client";
 import { getMyVisit, IMPROVE_CATEGORIES, postReview, type ImproveCategory, type MyVisit } from "@/api/reviews";
 import { AppText, Badge, Button, Screen } from "@/components";
 import { formatTime } from "@/features/course/logic";
+import { useBottomInset } from "@/hooks/useBottomInset";
 import { colors, radius, spacing, textStyles } from "@/theme";
 
 const MAX_REVIEW = 100;
@@ -34,7 +34,7 @@ function visitedText(iso: string): string {
 
 export default function ReviewScreen() {
   const router = useRouter();
-  const insets = useSafeAreaInsets();
+  const bottomInset = useBottomInset();
   const { id } = useLocalSearchParams<{ id: string }>();
 
   const [load, setLoad] = useState<Load>({ state: "loading" });
@@ -220,7 +220,7 @@ export default function ReviewScreen() {
         </ScrollView>
 
         {/* 별점을 골라야 올릴 수 있음 */}
-        <View style={[styles.footer, { paddingBottom: spacing.md + insets.bottom }]}>
+        <View style={[styles.footer, { paddingBottom: spacing.md + bottomInset }]}>
           {error && (
             <AppText variant="caption13" color={colors.status.early.fg} accessibilityLiveRegion="polite">
               {error}
