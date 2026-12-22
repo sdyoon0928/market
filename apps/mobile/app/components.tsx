@@ -108,6 +108,7 @@ export default function ComponentsScreen() {
       <Section title="StoreCard">
         <StoreCard
           name="순자네 전집"
+          status="open"
           badges={["장날", "방문 인증"]}
           menu="대표 메뉴 모둠전 · 1만 원 · 카드·온누리"
           hours="평소 07:00–19:00 · 대인시장 2동"

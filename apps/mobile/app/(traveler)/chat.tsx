@@ -13,9 +13,11 @@ import {
   type ScrollViewInstance,
 } from "react-native";
 import { useIsFocused, useRouter } from "expo-router";
+import { recommendCourse } from "@/api/courses";
 import { AppText, Button, ChatBubble, Dot, Screen } from "@/components";
 import { askMissing, isComplete, parseMessage, startNew, summarize } from "@/features/chat/parseMessage";
 import { useCourse, type ChatIntent } from "@/features/course/CourseContext";
+import { formatDate } from "@/features/course/logic";
 import { SLOT_INFO, type CourseSlot, type TripConditions } from "@/features/course/types";
 import { UnsavedDialog } from "@/features/course/UnsavedDialog";
 import { colors, radius, spacing, textStyles } from "@/theme";
@@ -24,7 +26,6 @@ type Message = { id: number; sender: "traveler" | "ai"; text: string };
 
 const TRAVEL_STYLE = "먹거리·야시장"; // 여행 스타일 (app_user.preferences) — 회원가입 연결 전까지 고정
 const EXAMPLES = ["토요일 오전 장보기", "부모님이랑 5일장"];
-const FAKE_WAIT_MS = 1800; // 예시용 대기 시간. API를 연결하면 실제 응답을 기다림
 
 const GREETING = "어디에 도착해서 언제 시장에 가고 싶은지 한 문장으로 말해 주세요.";
 
@@ -46,8 +47,9 @@ export default function ChatScreen() {
 
   const [pending, setPending] = useState<TripConditions | null>(null); // 저장 안내창 때문에 기다리는 조건
 
+  const [failed, setFailed] = useState<TripConditions | null>(null); // 서버 연결에 실패한 조건 (다시 시도용)
+
   const nextId = useRef(1);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const scroll = useRef<ScrollViewInstance>(null);
 
   // 만드는 동안 다른 탭으로 옮겼는지 확인용
@@ -56,14 +58,6 @@ export default function ChatScreen() {
   useEffect(() => {
     focused.current = isFocused;
   }, [isFocused]);
-
-  // 화면이 사라지면 대기 중인 타이머 정리
-  useEffect(
-    () => () => {
-      if (timer.current) clearTimeout(timer.current);
-    },
-    [],
-  );
 
   const say = (sender: Message["sender"], text: string) =>
     setMessages((list) => [...list, { id: nextId.current++, sender, text }]);
@@ -87,6 +81,7 @@ export default function ChatScreen() {
     const text = raw.trim();
     if (!text || making) return; // 빈 문장이거나 만드는 중이면 무시
     setInput("");
+    setFailed(null);
     say("traveler", text);
 
     const merged = { ...known, ...parseMessage(text) }; // 이번에 말한 것만 덮어쓰고 나머지는 기억한 값
@@ -108,15 +103,38 @@ export default function ChatScreen() {
     if (trip && trip.conditions.hub === merged.hub) kept.push("도착지");
     if (trip && merged.party && trip.conditions.party === merged.party) kept.push("동행");
     say("ai", summarize(merged, TRAVEL_STYLE, kept));
-    setMaking(merged.slot);
-    timer.current = setTimeout(() => {
-      createTrip(merged); // 도착지·동행은 이 안에서 계속 기억함
-      setMaking(null);
-      setLastSlot(merged.slot);
-      say("ai", "코스를 만들었어요. 지금은 대인시장 예시 데이터로 보여 드려요.");
+    void request(merged);
+  };
+
+  // 서버에 코스를 부탁하고 결과를 알려 줌
+  const request = async (merged: TripConditions) => {
+    const { slot } = merged;
+    setFailed(null);
+    setMaking(slot);
+    try {
+      const plan = await recommendCourse(merged);
+      const market = plan.slots[slot].market?.name;
+      const count = plan.courses[slot].length;
+      const when = `${formatDate(plan.travelDate)} ${SLOT_INFO[slot].name}`;
+      if (plan.notice) say("ai", plan.notice);
+
+      if (count === 0) {
+        // 여는 점포가 없으면 보던 코스는 그대로 두고 다른 조건을 물어봄 (도착지·동행은 기억)
+        setKnown({ hub: merged.hub, party: merged.party });
+        say("ai", `${when}에 ${market ? `${market}에서 ` : ""}여는 점포 정보를 찾지 못했어요. 다른 요일·시간대나 시장을 말해 주세요.`);
+        return;
+      }
+      createTrip(merged, plan); // 도착지·동행은 이 안에서 계속 기억함
+      setLastSlot(slot);
+      say("ai", `${when} ${market} 코스를 만들었어요.${count === 1 ? " 이 시간에 여는 곳이 한 곳뿐이라 한 곳만 넣었어요." : ""}`);
       // 다른 탭을 보고 있으면 화면을 갑자기 바꾸지 않음 (아래 버튼으로 열 수 있음)
-      if (focused.current) router.push({ pathname: "/course", params: { slot: merged.slot } });
-    }, FAKE_WAIT_MS);
+      if (focused.current) router.push({ pathname: "/course", params: { slot } });
+    } catch {
+      say("ai", "서버에 연결하지 못해 코스를 만들지 못했어요. 잠시 뒤 다시 시도해 주세요.");
+      setFailed(merged);
+    } finally {
+      setMaking(null);
+    }
   };
 
   return (
@@ -149,11 +167,16 @@ export default function ChatScreen() {
               <View style={styles.progress} accessibilityLiveRegion="polite">
                 <Dot color={colors.bg.brand} size={8} />
                 <AppText variant="caption13" color={colors.text.secondary} style={styles.shrink}>
-                  {SLOT_INFO[making].name} 코스 만드는 중 — 오늘 영업 상태·장날 확인 중
+                  {SLOT_INFO[making].name} 코스 만드는 중 — 영업시간·휴무일·장날 확인 중
                 </AppText>
               </View>
             )}
-            {!making && trip && lastSlot && (
+            {failed && (
+              <View style={styles.afterCourse}>
+                <Button label="다시 시도" onPress={() => void request(failed)} />
+              </View>
+            )}
+            {!making && !failed && trip && lastSlot && (
               <View style={styles.afterCourse}>
                 <Button label="+ 새 코스 만들기" onPress={startNewCourse} />
                 <Button

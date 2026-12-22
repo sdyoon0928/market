@@ -6,8 +6,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppText, Button, CourseEditBar, Screen, StoreCard } from "@/components";
 import { courseTitle, useCourse, type ChatIntent } from "@/features/course/CourseContext";
-import { buildStops, findCandidates, formatTime, josa, moveStore } from "@/features/course/logic";
-import { SAMPLE_BASE_DATE, SAMPLE_MARKET } from "@/features/course/sampleData";
+import { buildStops, findCandidates, formatDate, formatTime, josa, moveStore } from "@/features/course/logic";
 import { SwapSheet } from "@/features/course/SwapSheet";
 import { SLOT_INFO, SLOT_ORDER, type CourseSlot, type Store } from "@/features/course/types";
 import { colors, radius, spacing } from "@/theme";
@@ -46,10 +45,11 @@ export default function CourseScreen() {
 
   const { hub } = trip.conditions;
   const stores = trip.courses[slot];
-  const stops = buildStops(slot, stores);
+  const { market, startMin, baseDate, pool } = trip.slots[slot];
+  const stops = buildStops(startMin, stores);
 
-  // 이동 시간은 Figma에 있는 송정역만 표시 (다른 거점은 지도 API 연결 후)
-  const travelTime = hub === "광주송정역" ? " (지하철 약 20분)" : "";
+  // 이동 시간은 Figma에 있는 송정역 → 대인시장만 표시 (나머지는 지도 API 연결 후)
+  const travelTime = hub === "광주송정역" && market?.name === "대인시장" ? " (지하철 약 20분)" : "";
   const swapTarget = swapIndex === null ? null : stops[swapIndex];
 
   // 고친 코스를 저장하고, 무엇이 바뀌었는지 한 줄로 알림
@@ -118,9 +118,22 @@ export default function CourseScreen() {
         </View>
 
         <AppText variant="caption13" color={colors.text.secondary}>
-          {hub} → {SAMPLE_MARKET}
-          {travelTime} · 기준일 {SAMPLE_BASE_DATE} · 출처 상인 입력·공공데이터
+          {formatDate(trip.travelDate)}
+          {market ? ` · ${hub} → ${market.name}${travelTime}` : ` · ${hub} 도착`}
+          {baseDate ? ` · 기준일 ${baseDate.replaceAll("-", ".")} · 출처 공공데이터·직접 조사` : ""}
         </AppText>
+
+        {/* 이 시간대에 여는 점포를 못 찾은 경우 */}
+        {stops.length === 0 && (
+          <View style={styles.none}>
+            <AppText variant="body16Medium">
+              {market ? `${market.name}에는 ` : ""}이 시간대에 여는 점포 정보가 없어요
+            </AppText>
+            <AppText variant="caption13" color={colors.text.secondary}>
+              위에서 다른 시간대를 보거나, 챗봇에서 다른 시장을 말해 보세요.
+            </AppText>
+          </View>
+        )}
 
         {/* 바뀐 내용 한 줄 */}
         {notice && (
@@ -132,7 +145,7 @@ export default function CourseScreen() {
         )}
 
         {/* 방문 순서대로 점포 카드 */}
-        {stops.map(({ store, arriveMin, closedOnArrival }, i) => (
+        {stops.map(({ store, arriveMin, closedOnArrival, notOpenYet }, i) => (
           <View key={store.id} style={styles.stop}>
             <View style={styles.arrive}>
               <View style={styles.order}>
@@ -148,12 +161,20 @@ export default function CourseScreen() {
               badges={store.badges}
               menu={store.menu}
               hours={store.hours}
+              caution={store.caution}
             />
-            {/* 순서 때문에 마감 뒤에 도착하면 경고 (P9-11a) */}
+            {/* 순서 때문에 마감 뒤나 문 열기 전에 도착하면 경고 (P9-11a) */}
             {closedOnArrival && (
               <View style={styles.warning} accessibilityRole="alert">
                 <AppText variant="caption13" color={colors.status.early.fg}>
-                  이 순서면 {josa(store.name, "이/가")} 닫혀요 (오늘 {formatTime(store.closeMin)} 마감)
+                  이 순서면 {josa(store.name, "이/가")} 닫혀요 ({formatTime(store.closeMin)} 마감)
+                </AppText>
+              </View>
+            )}
+            {notOpenYet && (
+              <View style={styles.warning} accessibilityRole="alert">
+                <AppText variant="caption13" color={colors.status.early.fg}>
+                  이 순서면 {josa(store.name, "이/가")} 아직 안 열어요 ({formatTime(store.openMin)} 시작)
                 </AppText>
               </View>
             )}
@@ -178,6 +199,7 @@ export default function CourseScreen() {
         <Button label="대화로 수정" variant="secondary" style={styles.footerButton} onPress={() => goChat("edit")} />
         <Button
           label="일정에 저장"
+          disabled={stops.length === 0}
           style={styles.footerButton}
           onPress={() => {
             saveCourse([slot]);
@@ -188,7 +210,7 @@ export default function CourseScreen() {
 
       <SwapSheet
         target={swapTarget}
-        candidates={swapTarget ? findCandidates(slot, stores, swapTarget.arriveMin) : []}
+        candidates={swapTarget ? findCandidates(pool, stores, swapTarget) : []}
         onPick={swap}
         onAskChat={() => goChat("find")}
         onClose={() => setSwapIndex(null)}
@@ -231,6 +253,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.bg.brand,
     borderRadius: 12,
   },
+  none: { gap: spacing.xs, padding: spacing.lg, backgroundColor: colors.bg.surface, borderRadius: radius.lg },
   add: { alignSelf: "flex-start" },
   footer: {
     flexDirection: "row",

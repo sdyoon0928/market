@@ -1,6 +1,5 @@
 // 코스 계산 규칙 (Figma 프로세스 플로우 P9) — 화면과 떼어 놓아서 나중에 서버 계산으로 바꾸기 쉬움
-import { SAMPLE_CANDIDATES, SAMPLE_COURSE, START_MIN, WALK_MIN } from "./sampleData";
-import type { CourseSlot, CourseStop, Store } from "./types";
+import type { CourseStop, SlotInfo, Store } from "./types";
 
 /** 1160 → "19:20" */
 export function formatTime(min: number): string {
@@ -8,16 +7,39 @@ export function formatTime(min: number): string {
   return `${String(h).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
 }
 
+/** "2026-12-25" → "12월 25일(금)" */
+export function formatDate(iso: string): string {
+  const [y, m, d] = iso.split("-").map(Number);
+  return `${m}월 ${d}일(${"일월화수목금토"[new Date(y, m - 1, d).getDay()]})`;
+}
+
+/**
+ * 점포 사이 걷는 시간(분). 골목을 돌아가는 것을 생각해 직선거리의 1.3배, 1분에 67m, 최소 2분
+ * 서버의 services/course.py walk_min과 같은 계산
+ */
+export function walkMin(a: Store, b: Store): number {
+  const rad = Math.PI / 180;
+  const h =
+    Math.sin(((b.lat - a.lat) * rad) / 2) ** 2 +
+    Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(((b.lon - a.lon) * rad) / 2) ** 2;
+  const meters = 2 * 6_371_000 * Math.asin(Math.sqrt(h));
+  return Math.max(2, Math.ceil((meters * 1.3) / 67));
+}
+
 /**
  * 도착 시각 다시 계산 (P9-10, FR-033)
- * 다음 도착 = 앞 점포 도착 + 머무는 시간 + 걷는 시간. 도착했을 때 이미 닫혀 있으면 표시(P9-11)
+ * 다음 도착 = 앞 점포 도착 + 머무는 시간 + 걷는 시간. 도착했을 때 닫혀 있으면 표시(P9-11)
  */
-export function buildStops(slot: CourseSlot, stores: Store[]): CourseStop[] {
-  let clock = START_MIN[slot];
-  return stores.map((store) => {
-    const arriveMin = clock;
-    clock += store.stayMin + WALK_MIN;
-    return { store, arriveMin, closedOnArrival: arriveMin >= store.closeMin };
+export function buildStops(startMin: number, stores: Store[]): CourseStop[] {
+  let clock = startMin;
+  return stores.map((store, i) => {
+    if (i > 0) clock += stores[i - 1].stayMin + walkMin(stores[i - 1], store);
+    return {
+      store,
+      arriveMin: clock,
+      closedOnArrival: clock >= store.closeMin,
+      notOpenYet: clock < store.openMin,
+    };
   });
 }
 
@@ -30,11 +52,17 @@ export function moveStore(stores: Store[], index: number, step: -1 | 1): Store[]
   return next;
 }
 
-/** 바꾸기 후보 최대 3곳 (P9-05~07): 코스에 이미 있는 곳, 오늘 쉬는 곳, 도착 시각에 닫는 곳은 뺌 */
-export function findCandidates(slot: CourseSlot, stores: Store[], arriveMin: number): Store[] {
+/**
+ * 바꾸기 후보 최대 3곳 (P9-05~07): 코스에 이미 있는 곳과, 머무는 동안 열려 있지 않은 곳은 뺌
+ * 같은 업종을 먼저, 그다음 가까운 순서로 보여 줌 (나중에는 pgvector 유사 검색으로 바꿈)
+ */
+export function findCandidates(pool: SlotInfo["pool"], stores: Store[], target: CourseStop): Store[] {
   const inCourse = new Set(stores.map((s) => s.id));
-  return [...SAMPLE_CANDIDATES[slot], ...SAMPLE_COURSE[slot]]
-    .filter((s) => !inCourse.has(s.id) && s.status !== "off" && s.closeMin > arriveMin)
+  const { store: old, arriveMin } = target;
+  const otherKind = (s: Store) => (s.category && s.category === old.category ? 0 : 1);
+  return pool
+    .filter((s) => !inCourse.has(s.id) && s.openMin <= arriveMin && arriveMin + s.stayMin <= s.closeMin)
+    .sort((a, b) => otherKind(a) - otherKind(b) || walkMin(old, a) - walkMin(old, b))
     .slice(0, 3);
 }
 

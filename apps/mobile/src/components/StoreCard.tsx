@@ -8,17 +8,19 @@ import { StatusChip, type StoreStatus } from "./StatusChip";
 
 type Props = {
   name: string;
-  /** 오늘 영업 상태 (여행자 화면에는 'check' 를 넘기지 않음) */
+  /** 상인이 입력한 그날 영업 상태. 없으면 칩을 숨김 (여행자 화면에는 'check' 를 넘기지 않음) */
   status?: StoreStatus;
   badges?: BadgeType[];
   /** 예: 대표 메뉴 모둠전 · 1만 원 · 카드·온누리 */
   menu?: string;
   /** 예: 평소 07:00–19:00 · 대인시장 2동 */
   hours?: string;
+  /** 아직 확인하지 못한 정보 안내 */
+  caution?: string;
   onPress?: () => void;
 };
 
-export function StoreCard({ name, status = "open", badges = [], menu, hours, onPress }: Props) {
+export function StoreCard({ name, status, badges = [], menu, hours, caution, onPress }: Props) {
   return (
     <Pressable
       onPress={onPress}
@@ -31,7 +33,7 @@ export function StoreCard({ name, status = "open", badges = [], menu, hours, onP
         <AppText variant="heading18" numberOfLines={1} style={styles.name}>
           {name}
         </AppText>
-        <StatusChip status={status} />
+        {status && <StatusChip status={status} />}
       </View>
       {/* 배지 줄 (장날·방문 인증 등) */}
       {badges.length > 0 && (
@@ -45,6 +47,11 @@ export function StoreCard({ name, status = "open", badges = [], menu, hours, onP
       {hours ? (
         <AppText variant="caption13" color={colors.text.secondary}>
           {hours}
+        </AppText>
+      ) : null}
+      {caution ? (
+        <AppText variant="caption13" color={colors.status.early.fg}>
+          {caution}
         </AppText>
       ) : null}
     </Pressable>

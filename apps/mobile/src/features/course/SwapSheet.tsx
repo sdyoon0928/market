@@ -3,7 +3,7 @@ import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppText, Button, StatusChip } from "@/components";
 import { colors, spacing } from "@/theme";
-import { formatTime } from "./logic";
+import { formatTime, walkMin } from "./logic";
 import type { CourseStop, Store } from "./types";
 
 type Props = {
@@ -37,7 +37,7 @@ export function SwapSheet({ target, candidates, onPick, onAskChat, onClose }: Pr
             {candidates.length > 0 ? (
               <>
                 <AppText variant="caption13" color={colors.text.secondary} style={styles.full}>
-                  {formatTime(target.arriveMin)} · 지금 영업 중 · 비슷한 업종·가격대 · 코스에 없는 곳만
+                  {formatTime(target.arriveMin)} · 이 시간에 여는 곳 · 같은 업종·가까운 순 · 코스에 없는 곳만
                 </AppText>
                 <ScrollView style={styles.list} contentContainerStyle={styles.listContent}>
                   {candidates.map((s) => (
@@ -47,11 +47,16 @@ export function SwapSheet({ target, candidates, onPick, onAskChat, onClose }: Pr
                           <AppText variant="body16Medium" style={styles.name}>
                             {s.name}
                           </AppText>
-                          <StatusChip status={s.status} />
+                          {s.status && <StatusChip status={s.status} />}
                         </View>
                         <AppText variant="caption13" color={colors.text.secondary}>
-                          {s.summary}
+                          {[s.menu, `${target.store.name}에서 도보 약 ${walkMin(target.store, s)}분`].filter(Boolean).join(" · ")}
                         </AppText>
+                        {s.caution && (
+                          <AppText variant="caption13" color={colors.text.secondary}>
+                            {s.caution}
+                          </AppText>
+                        )}
                         <AppText variant="caption13" color={colors.text.brand}>
                           추천 이유 · {s.reason}
                         </AppText>
@@ -66,7 +71,7 @@ export function SwapSheet({ target, candidates, onPick, onAskChat, onClose }: Pr
               // 후보가 없을 때 (P9-06a)
               <>
                 <AppText color={colors.text.secondary} style={styles.full}>
-                  근처에 지금 연 비슷한 곳이 없어요.
+                  이 시간에 여는 다른 점포를 찾지 못했어요.
                 </AppText>
                 <Button label="대화로 찾기" fullWidth onPress={onAskChat} />
               </>
