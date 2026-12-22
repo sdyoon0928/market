@@ -28,6 +28,7 @@ apps/
   api/               FastAPI 백엔드
 docs/solo_mvp/       기획·설계 문서 (아래 '문서 목록')
 infra/               배포 환경 예시
+data/                DB에 넣을 원본 파일 (GitHub에는 안내만)
 scripts/             데이터 적재 스크립트 위치
 작업로그_장따라AI.md   버전별 작업 기록 · 최신 파일 목록 · 다음 할 일 (작업 전에 먼저 읽기)
 ```
@@ -56,8 +57,9 @@ scripts/             데이터 적재 스크립트 위치
 1. `.env.example`을 `.env`로 복사합니다.
 2. API와 DB를 실행합니다: `docker compose up --build`
    - 예전(10월 스키마)에 한 번이라도 실행했다면 먼저 `docker compose down -v`로 옛 DB를 지웁니다 (**DB 데이터가 모두 삭제**됨). 새 스키마는 DB가 비어 있을 때만 적용됩니다.
-3. 모바일 앱을 실행합니다: `cd apps/mobile && npm install && npm run start`
-4. 실제 휴대폰에서 테스트할 때는 `.env`의 `EXPO_PUBLIC_API_URL`을 PC의 같은 Wi-Fi IP로 바꿉니다.
+3. 시장·점포 데이터를 넣습니다 (처음 한 번): `docker compose exec api python -m app.tools.load_data` — 파일 준비는 `data/README.md`
+4. 모바일 앱을 실행합니다: `cd apps/mobile && npm install && npm run start`
+5. 실제 휴대폰에서 테스트할 때는 `.env`의 `EXPO_PUBLIC_API_URL`을 PC의 같은 Wi-Fi IP로 바꿉니다.
 
 API 문서: `http://localhost:8000/docs`  
 상태 확인: `http://localhost:8000/api/v1/health`
@@ -74,7 +76,8 @@ API 문서: `http://localhost:8000/docs`
 
 - [x] `docker-compose.yml`의 초기 스키마를 `schema_v2.3.sql`로 교체 (DB 이미지를 `pgvector/pgvector:pg16`으로)
 - [x] `apps/api/app/models.py`를 ERD v2.3 기준으로 확장 (테이블 28개)
-- [ ] 시장·점포 데이터 넣기, 챗봇·코스 저장 API 만들어 앱과 연결
+- [x] 시장·점포 데이터 넣기 (`data/README.md` 참고)
+- [ ] 시장·점포 조회 API와 챗봇·코스 저장 API를 만들어 앱과 연결
 - [x] `apps/mobile` 임시 색을 디자인시스템 토큰(theme.ts)으로 교체
 - [ ] 챗봇 코스 추천(RAG + pgvector), QR 인증, 카카오 로그인 구현
 
