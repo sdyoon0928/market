@@ -1,5 +1,5 @@
 import uuid
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Literal
 
@@ -85,3 +85,54 @@ class CourseResponse(BaseModel):
     travel_date: date
     courses: list[SlotCourse]
     notice: str | None = None  # 앱이 챗봇 말풍선으로 보여 줄 안내
+
+
+# =====================================================================
+# 점포 미니 홈 (GET /api/v1/places/{place_id})
+# =====================================================================
+
+
+class TodayStatus(BaseModel):
+    """상인이 입력한 오늘 영업 상태"""
+
+    status: DailyStatus
+    close_min: int | None  # 일찍 닫음·늦게까지일 때 닫는 시각 (0시부터 몇 분)
+    updated_at: datetime
+
+
+class StoreNoticeItem(BaseModel):
+    """지금 보이는 사장님 소식 1개"""
+
+    content: str
+    starts_at: datetime
+    ends_at: datetime
+
+
+class PlaceDetail(BaseModel):
+    """점포 미니 홈(SC-22)에 필요한 정보. 모르는 값은 None이나 빈 목록"""
+
+    place_id: uuid.UUID
+    name: str
+    market_name: str | None
+    category: str | None
+    address: str | None
+    latitude: float
+    longitude: float
+    phone: str | None
+    image_url: str | None
+    map_url: str | None  # 카카오맵 가게 페이지
+    menus: list[MenuItem]
+    payment_methods: list[str]
+    open_min: int | None
+    close_min: int | None
+    hours_checked: bool
+    location_checked: bool
+    closed_days: str | None
+    closed_today: bool  # 오늘이 정기 휴무일인지
+    parcel_ok: bool
+    today: TodayStatus | None
+    notice: StoreNoticeItem | None
+    review_count: int
+    review_average: float | None
+    recent_reviews: list[str]  # 최근 한 줄 리뷰 최대 3개
+    base_date: date | None
