@@ -6,7 +6,18 @@
     "orientation": "portrait",
     "scheme": "gilttara",
     "userInterfaceStyle": "light",
-    "plugins": ["expo-router"],
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "점포 QR을 찍어 방문을 인증하려면 카메라가 필요해요.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
+      ]
+    ],
     "experiments": { "typedRoutes": true },
     "android": { "package": "com.sdyoon0928.gilttara" },
     "ios": { "bundleIdentifier": "com.sdyoon0928.gilttara" }

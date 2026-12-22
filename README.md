@@ -58,8 +58,10 @@ scripts/             데이터 적재 스크립트 위치
 2. API와 DB를 실행합니다: `docker compose up --build`
    - 예전(10월 스키마)에 한 번이라도 실행했다면 먼저 `docker compose down -v`로 옛 DB를 지웁니다 (**DB 데이터가 모두 삭제**됨). 새 스키마는 DB가 비어 있을 때만 적용됩니다.
 3. 시장·점포 데이터를 넣습니다 (처음 한 번): `docker compose exec api python -m app.tools.load_data` — 파일 준비는 `data/README.md`
-4. 모바일 앱을 실행합니다: `cd apps/mobile && npm install && npm run start`
-5. 실제 휴대폰에서는 PC와 **같은 Wi-Fi**에 연결하고 Expo Go로 QR을 찍습니다. 서버 주소는 앱이 PC 주소로 자동으로 맞춥니다.
+4. 점포 QR을 만듭니다: `docker compose exec api python -m app.tools.make_qr` → `apps/api/out/점포QR.html`
+   - 실제 가게에 붙일 QR은 `.env`의 `QR_SECRET`을 먼저 바꾸고 만듭니다. 나중에 바꾸면 인쇄한 QR을 못 쓰게 됩니다.
+5. 모바일 앱을 실행합니다: `cd apps/mobile && npm install && npm run start`
+6. 실제 휴대폰에서는 PC와 **같은 Wi-Fi**에 연결하고 Expo Go로 QR을 찍습니다. 서버 주소는 앱이 PC 주소로 자동으로 맞춥니다.
    - 연결이 안 되면 Windows 방화벽에서 8000번 포트(API)를 허용했는지 확인합니다. 주소를 직접 정하려면 `apps/mobile/.env`에 `EXPO_PUBLIC_API_URL`을 적습니다.
 
 API 문서: `http://localhost:8000/docs`  
@@ -67,8 +69,9 @@ API 문서: `http://localhost:8000/docs`
 
 ## 현재 구현 범위
 
-- 모바일: 여행자 5탭·상인 4탭 틀, 챗봇(SC-05)·코스 결과(SC-06) — 실제 점포로 만든 코스를 서버에서 받아 보여 줌, 점포 미니 홈(SC-22, 카카오맵 연결), 나머지 화면은 자리만 있음
-- FastAPI 상태 확인 · 시장 목록 · 코스 추천(`POST /api/v1/courses/recommend`) · 점포 상세(`GET /api/v1/places/{id}`) API
+- 모바일: 여행자 5탭·상인 4탭 틀, 챗봇(SC-05)·코스 결과(SC-06) — 실제 점포로 만든 코스를 서버에서 받아 보여 줌, 점포 미니 홈(SC-22, 카카오맵 연결), QR 인증(SC-08), 나머지 화면은 자리만 있음
+- FastAPI 상태 확인 · 시장 목록 · 코스 추천(`POST /api/v1/courses/recommend`) · 점포 상세(`GET /api/v1/places/{id}`) · 방문 인증(`POST /api/v1/visits`) API
+  - 로그인 전까지는 휴대폰마다 임시 여행자 계정(`POST /api/v1/auth/guest`)으로 코인을 모음
   - 코스 추천은 아직 AI가 아니라 규칙(영업시간·휴무일·장날·거리)으로 만들고, 저장은 앱 메모리에만 됨
 - PostgreSQL 16 + pgvector, 초기 스키마 자동 적용 (`schema_v2.3.sql`, 테이블 28개)
 - DB 모델 28개 + 뷰 2개 (`apps/api/app/models.py`), 실제 DB와 비교하는 테스트 (`docker compose exec api pytest`)
@@ -83,7 +86,7 @@ API 문서: `http://localhost:8000/docs`
 - [x] 점포 상세 조회 API와 점포 미니 홈
 - [ ] 챗봇·코스 저장 API(로그인 뒤)
 - [x] `apps/mobile` 임시 색을 디자인시스템 토큰(theme.ts)으로 교체
-- [ ] 챗봇 코스 추천(RAG + pgvector), QR 인증, 카카오 로그인 구현
+- [ ] 챗봇 코스 추천(RAG + pgvector), 인증 리뷰·쿠폰, 카카오 로그인 구현
 
 ## Cursor 사용
 

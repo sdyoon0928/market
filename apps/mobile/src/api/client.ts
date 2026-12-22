@@ -19,16 +19,19 @@ export class ApiError extends Error {
   }
 }
 
-/** 서버 요청. 연결이 안 되거나 오류 응답이면 Error를 던짐 */
-export async function request<T>(path: string, body?: unknown): Promise<T> {
+/** 서버 요청. body가 있으면 POST, token이 있으면 누구인지 함께 보냄. 연결이 안 되거나 오류 응답이면 Error를 던짐 */
+export async function request<T>(path: string, body?: unknown, token?: string): Promise<T> {
   const abort = new AbortController();
   const timer = setTimeout(() => abort.abort(), TIMEOUT_MS);
   try {
     const response = await fetch(`${API_URL}/api/v1${path}`, {
       signal: abort.signal,
-      ...(body === undefined
-        ? null
-        : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
+      method: body === undefined ? "GET" : "POST",
+      headers: {
+        ...(body === undefined ? null : { "Content-Type": "application/json" }),
+        ...(token ? { Authorization: `Bearer ${token}` } : null),
+      },
+      body: body === undefined ? undefined : JSON.stringify(body),
     });
     if (!response.ok) throw new ApiError(response.status);
     return (await response.json()) as T;

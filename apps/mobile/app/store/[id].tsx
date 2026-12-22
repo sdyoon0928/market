@@ -199,11 +199,11 @@ export default function StoreScreen() {
             style={styles.fill}
             onPress={() => openMap(`https://map.kakao.com/link/to/${spot}`)}
           />
-          {/* 리뷰는 QR로 방문을 인증한 뒤에만 쓸 수 있음 (SC-08 → SC-19, 다음 단계에서 연결) */}
+          {/* 리뷰는 QR로 방문을 인증한 뒤에만 쓸 수 있음 (SC-19, 다음 단계에서 연결) */}
           <Button
             label="인증 리뷰 쓰기"
             style={styles.fill}
-            onPress={() => setMessage("리뷰는 가게의 QR을 찍어 방문을 인증한 뒤 쓸 수 있어요. QR 인증은 준비 중이에요.")}
+            onPress={() => setMessage("리뷰 쓰기는 준비 중이에요. 지금은 QR 인증 탭에서 방문 인증을 할 수 있어요.")}
           />
         </View>
       </View>
