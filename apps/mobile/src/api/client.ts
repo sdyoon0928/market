@@ -14,7 +14,11 @@ const TIMEOUT_MS = 15_000; // 이 시간 안에 답이 없으면 실패로 봄
 
 /** 서버가 답은 했지만 오류인 경우 (예: 404 = 없는 점포) */
 export class ApiError extends Error {
-  constructor(public status: number) {
+  /** detail = 서버가 보낸 안내 문장 (없을 수도 있음) */
+  constructor(
+    public status: number,
+    public detail?: string,
+  ) {
     super(`서버 오류 ${status}`);
   }
 }
@@ -33,7 +37,10 @@ export async function request<T>(path: string, body?: unknown, token?: string): 
       },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
-    if (!response.ok) throw new ApiError(response.status);
+    if (!response.ok) {
+      const answer = await response.json().catch(() => null);
+      throw new ApiError(response.status, typeof answer?.detail === "string" ? answer.detail : undefined);
+    }
     return (await response.json()) as T;
   } finally {
     clearTimeout(timer);

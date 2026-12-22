@@ -30,6 +30,9 @@ async function create(): Promise<string> {
   return token;
 }
 
+/** 이 휴대폰에서 인증을 한 번이라도 했는지 (토큰이 있는지) */
+export const hasToken = async () => (await read()) !== null;
+
 /** 내 토큰을 붙여 요청. 처음이면 임시 여행자를 만들고, 서버가 토큰을 모르면(DB를 새로 만든 경우) 한 번만 다시 만듦 */
 export async function requestAsMe<T>(path: string, body?: unknown): Promise<T> {
   const token = (await read()) ?? (await create());
